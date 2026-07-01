@@ -91,9 +91,9 @@ function initTray() {
       { label: '显示 / 隐藏 Mineradio', click: () => toggleMainWindow() },
       { type: 'separator' },
       { label: '显示悬浮播放器', type: 'checkbox', checked: floatingWindow && !floatingWindow.isDestroyed(), click: (item) => toggleFloating(item.checked) },
-      { label: '上一首', click: () => sendAction('previous-track') },
-      { label: '播放 / 暂停', click: () => sendAction('toggle-play') },
-      { label: '下一首', click: () => sendAction('next-track') },
+      { label: '上一首', click: () => sendAction('prevTrack') },
+      { label: '播放 / 暂停', click: () => sendAction('togglePlay') },
+      { label: '下一首', click: () => sendAction('nextTrack') },
       { type: 'separator' },
       { label: '退出 Mineradio', click: () => { const { app } = require('electron'); app.quit(); } },
     ]);
@@ -171,9 +171,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;width:${TRAY_WIN_WI
 <div class="title" id="trackTitle">Minieradio</div>
 <div class="artist" id="trackArtist">--</div>
 <div class="controls">
-<button class="ctrl-btn" onclick="send('previous-track')">⏮</button>
-<button class="ctrl-btn play" id="playBtn" onclick="send('toggle-play')">▶</button>
-<button class="ctrl-btn" onclick="send('next-track')">⏭</button>
+<button class="ctrl-btn" onclick="send('prevTrack')">⏮</button>
+<button class="ctrl-btn play" id="playBtn" onclick="send('togglePlay')">▶</button>
+<button class="ctrl-btn" onclick="send('nextTrack')">⏭</button>
 </div>
 <script>
 const {ipcRenderer}=require('electron');
@@ -210,9 +210,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;width:${FLOATING_WI
 <div class="lyric" id="trackLyric"></div>
 </div>
 <div class="controls">
-<button class="btn" onclick="send('previous-track')">⏮</button>
-<button class="btn" id="playBtn" onclick="send('toggle-play')">▶</button>
-<button class="btn" onclick="send('next-track')">⏭</button>
+<button class="btn" onclick="send('prevTrack')">⏮</button>
+<button class="btn" id="playBtn" onclick="send('togglePlay')">▶</button>
+<button class="btn" onclick="send('nextTrack')">⏭</button>
 </div>
 <button class="close" onclick="window.closeFloating()">✕</button>
 <script>

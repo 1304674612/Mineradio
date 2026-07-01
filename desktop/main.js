@@ -1501,9 +1501,9 @@ app.setName(APP_NAME);
 
   // 2. Dock icon right-click menu
   const dockMenu = Menu.buildFromTemplate([
-    { label: '播放 / 暂停', click: () => sendGlobalHotkeyAction('toggle-play') },
-    { label: '下一首', click: () => sendGlobalHotkeyAction('next-track') },
-    { label: '上一首', click: () => sendGlobalHotkeyAction('previous-track') },
+    { label: '播放 / 暂停', click: () => sendGlobalHotkeyAction('togglePlay') },
+    { label: '下一首', click: () => sendGlobalHotkeyAction('nextTrack') },
+    { label: '上一首', click: () => sendGlobalHotkeyAction('prevTrack') },
   ]);
   app.dock.setMenu(dockMenu);
 
@@ -1540,9 +1540,9 @@ if (!gotSingleInstanceLock) {
 
     // System media keys (F7/F8/F9 on Mac keyboards) — must register after mainWindow created
     const mediaKeys = [
-      { key: 'MediaPlayPause', action: 'toggle-play' },
-      { key: 'MediaNextTrack', action: 'next-track' },
-      { key: 'MediaPreviousTrack', action: 'previous-track' },
+      { key: 'MediaPlayPause', action: 'togglePlay' },
+      { key: 'MediaNextTrack', action: 'nextTrack' },
+      { key: 'MediaPreviousTrack', action: 'prevTrack' },
     ];
     for (const { key, action } of mediaKeys) {
       try { globalShortcut.register(key, () => sendGlobalHotkeyAction(action)); } catch (_) {}
