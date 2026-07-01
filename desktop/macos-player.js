@@ -69,6 +69,14 @@ function updateTray(track) {
   if (floatingWindow && !floatingWindow.isDestroyed()) {
     floatingWindow.webContents.send('update-track', currentTrack);
   }
+  // Update Dock with current song info
+  const { app } = require('electron');
+  if (app.dock) {
+    const label = currentTrack.title
+      ? `${currentTrack.title} — ${currentTrack.artist || 'Unknown'}`
+      : 'Mineradio';
+    app.dock.setBadge(currentTrack.isPlaying ? '▶' : '');
+  }
 }
 
 function initTray() {

@@ -1501,50 +1501,11 @@ app.setName(APP_NAME);
 
   // 2. Dock icon right-click menu
   const dockMenu = Menu.buildFromTemplate([
-    {
-      label: '播放 / 暂停',
-      click: () => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('mineradio-global-hotkey', { action: 'toggle-play' });
-        }
-      },
-    },
-    {
-      label: '下一首',
-      click: () => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('mineradio-global-hotkey', { action: 'next-track' });
-        }
-      },
-    },
-    {
-      label: '上一首',
-      click: () => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          mainWindow.webContents.send('mineradio-global-hotkey', { action: 'previous-track' });
-        }
-      },
-    },
+    { label: '播放 / 暂停', click: () => sendGlobalHotkeyAction('toggle-play') },
+    { label: '下一首', click: () => sendGlobalHotkeyAction('next-track') },
+    { label: '上一首', click: () => sendGlobalHotkeyAction('previous-track') },
   ]);
   app.dock.setMenu(dockMenu);
-
-  // 3. System media keys (F7/F8/F9 on Mac keyboards)
-  app.whenReady().then(() => {
-    const mediaKeys = [
-      { key: 'MediaPlayPause', action: 'toggle-play' },
-      { key: 'MediaNextTrack', action: 'next-track' },
-      { key: 'MediaPreviousTrack', action: 'previous-track' },
-    ];
-    for (const { key, action } of mediaKeys) {
-      try {
-        globalShortcut.register(key, () => {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('mineradio-global-hotkey', { action });
-          }
-        });
-      } catch (_) { /* media key already registered by another app */ }
-    }
-  });
 
 // Prevent App Nap during audio playback
 let powerSaveBlockerId = null;
@@ -1576,6 +1537,16 @@ if (!gotSingleInstanceLock) {
     screen.on('display-added', () => scheduleWindowStateSend(mainWindow));
     screen.on('display-removed', () => scheduleWindowStateSend(mainWindow));
     await createWindow();
+
+    // System media keys (F7/F8/F9 on Mac keyboards) — must register after mainWindow created
+    const mediaKeys = [
+      { key: 'MediaPlayPause', action: 'toggle-play' },
+      { key: 'MediaNextTrack', action: 'next-track' },
+      { key: 'MediaPreviousTrack', action: 'previous-track' },
+    ];
+    for (const { key, action } of mediaKeys) {
+      try { globalShortcut.register(key, () => sendGlobalHotkeyAction(action)); } catch (_) {}
+    }
   });
 
   app.on('activate', () => {
