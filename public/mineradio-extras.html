@@ -1,0 +1,278 @@
+<!-- Mineradio macOS Extras Panel — inject via fetch + innerHTML or iframe -->
+<div id="mineradio-extras" style="display:none;position:fixed;z-index:600;top:50%;left:50%;transform:translate(-50%,-50%);width:420px;max-height:560px;background:rgba(14,16,20,.96);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:24px;color:#e8ecef;font-family:var(--font-sans);overflow-y:auto;box-shadow:0 32px 72px rgba(0,0,0,.5);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px)">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <span style="font-weight:700;font-size:15px">Mineradio 工具</span>
+    <button onclick="document.getElementById('mineradio-extras').style.display='none'" style="background:none;border:none;color:rgba(255,255,255,.4);font-size:20px;cursor:pointer;line-height:1">&times;</button>
+  </div>
+
+  <!-- ===== Sleep Timer ===== -->
+  <div style="margin-bottom:20px">
+    <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,.5);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">⏰ 定时停止播放</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap" id="sleep-buttons">
+      <button onclick="setSleepTimer(15)" class="mr-btn">15 分钟</button>
+      <button onclick="setSleepTimer(30)" class="mr-btn">30 分钟</button>
+      <button onclick="setSleepTimer(45)" class="mr-btn">45 分钟</button>
+      <button onclick="setSleepTimer(60)" class="mr-btn">60 分钟</button>
+      <button onclick="cancelSleepTimer()" class="mr-btn" style="background:rgba(255,86,100,.15);color:#ff7b86">取消</button>
+    </div>
+    <div id="sleep-status" style="font-size:11px;color:rgba(255,255,255,.35);margin-top:4px;display:none"></div>
+  </div>
+
+  <!-- ===== Local Files ===== -->
+  <div style="margin-bottom:20px">
+    <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,.5);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">📁 本地音乐文件</div>
+    <div style="display:flex;gap:6px">
+      <button onclick="browseLocalFiles()" class="mr-btn">浏览文件...</button>
+      <button onclick="browseLocalFolder()" class="mr-btn">打开文件夹...</button>
+    </div>
+    <div id="local-file-list" style="max-height:180px;overflow-y:auto;margin-top:8px;font-size:11px"></div>
+  </div>
+
+  <!-- ===== EQ ===== -->
+  <div style="margin-bottom:20px">
+    <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,.5);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">🎚 均衡器</div>
+    <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px" id="eq-presets">
+      <button onclick="applyEQPreset('flat')" class="mr-btn mr-btn-sm">平直</button>
+      <button onclick="applyEQPreset('pop')" class="mr-btn mr-btn-sm">流行</button>
+      <button onclick="applyEQPreset('rock')" class="mr-btn mr-btn-sm">摇滚</button>
+      <button onclick="applyEQPreset('jazz')" class="mr-btn mr-btn-sm">爵士</button>
+      <button onclick="applyEQPreset('classical')" class="mr-btn mr-btn-sm">古典</button>
+      <button onclick="applyEQPreset('vocal')" class="mr-btn mr-btn-sm">人声</button>
+      <button onclick="applyEQPreset('bass')" class="mr-btn mr-btn-sm">低音</button>
+      <button onclick="applyEQPreset('electronic')" class="mr-btn mr-btn-sm">电子</button>
+    </div>
+  </div>
+
+  <!-- ===== Last.fm ===== -->
+  <div style="margin-bottom:16px">
+    <div style="font-size:12px;font-weight:600;color:rgba(255,255,255,.5);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">📡 Last.fm 记录</div>
+    <div id="lastfm-status" style="font-size:11px;color:rgba(255,255,255,.35);margin-bottom:6px">未连接</div>
+    <button onclick="connectLastfm()" class="mr-btn" id="lastfm-connect-btn">连接 Last.fm</button>
+    <input id="lastfm-token-input" placeholder="粘贴 callback token..." style="display:none;width:100%;margin-top:6px;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;font-size:12px" />
+    <button onclick="submitLastfmToken()" class="mr-btn" id="lastfm-submit-btn" style="display:none;margin-top:4px">确认</button>
+  </div>
+</div>
+
+<style>
+#mineradio-extras .mr-btn {
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 1px solid rgba(255,255,255,.1);
+  background: rgba(255,255,255,.06);
+  color: #d2d7dc;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all .15s;
+  font-family: inherit;
+}
+#mineradio-extras .mr-btn:hover { background: rgba(0,245,212,.1); border-color: rgba(0,245,212,.3); color: #fff }
+#mineradio-extras .mr-btn-sm { padding: 4px 10px; font-size: 11px }
+</style>
+
+<script>
+(function() {
+  if (window.__mineradioExtrasInited) return;
+  window.__mineradioExtrasInited = true;
+
+  var eq = null;
+  var sleepCheckInterval = null;
+
+  // ===== EQ =====
+  var eqScript = document.createElement('script');
+  eqScript.src = 'equalizer.js';
+  eqScript.onload = function() {
+    if (window.Equalizer && window.audio && !eq) {
+      try {
+        eq = new Equalizer(window.audio);
+        eq.connect();
+      } catch(e) { console.warn('[Extras] EQ init:', e.message); }
+    }
+  };
+  document.head.appendChild(eqScript);
+
+  window.applyEQPreset = function(name) {
+    if (!eq) {
+      if (window.Equalizer && window.audio) {
+        eq = new Equalizer(window.audio);
+        eq.connect();
+      } else { return; }
+    }
+    eq.applyPreset(name);
+  };
+
+  // ===== Sleep Timer =====
+  window.setSleepTimer = function(minutes) {
+    fetch('/api/sleep-timer/start?minutes=' + minutes)
+      .then(r => r.json())
+      .then(d => {
+        var el = document.getElementById('sleep-status');
+        el.style.display = 'block';
+        el.textContent = '将在 ' + new Date(d.endAt).toLocaleTimeString() + ' 停止播放';
+        startSleepPoll(d.endAt);
+      });
+  };
+
+  window.cancelSleepTimer = function() {
+    fetch('/api/sleep-timer/cancel');
+    var el = document.getElementById('sleep-status');
+    el.style.display = 'none';
+    if (sleepCheckInterval) { clearInterval(sleepCheckInterval); sleepCheckInterval = null; }
+  };
+
+  function startSleepPoll(endAt) {
+    if (sleepCheckInterval) clearInterval(sleepCheckInterval);
+    sleepCheckInterval = setInterval(function() {
+      if (Date.now() >= endAt) {
+        stopPlayback();
+        document.getElementById('sleep-status').textContent = '已停止播放';
+        clearInterval(sleepCheckInterval);
+        sleepCheckInterval = null;
+        setTimeout(function() { document.getElementById('sleep-status').style.display = 'none'; }, 3000);
+      } else {
+        var remaining = Math.ceil((endAt - Date.now()) / 60000);
+        document.getElementById('sleep-status').textContent = '剩余 ' + remaining + ' 分钟';
+      }
+    }, 10000);
+  }
+
+  function stopPlayback() {
+    // Try to pause the global audio element
+    if (window.audio) { window.audio.pause(); }
+    if (window.playing !== undefined) { window.playing = false; }
+    // Also try via IPC
+    if (window.ipcRenderer) {
+      window.ipcRenderer.invoke('mineradio-playback-state', false);
+    }
+  }
+
+  // ===== Local Files =====
+  window.browseLocalFiles = function() {
+    if (window.ipcRenderer) {
+      window.ipcRenderer.invoke('mineradio-open-file-dialog', { folder: false }).then(function(paths) {
+        if (paths && paths.length) playLocalFiles(paths);
+      });
+    } else {
+      // Browser: show the /api/local-file/list result
+      fetch('/api/local-file/list?dir=').then(r => r.json()).then(renderLocalFiles);
+    }
+  };
+
+  window.browseLocalFolder = function() {
+    if (window.ipcRenderer) {
+      window.ipcRenderer.invoke('mineradio-open-file-dialog', { folder: true }).then(function(paths) {
+        if (paths && paths.length) {
+          fetch('/api/local-file/list?dir=' + encodeURIComponent(paths[0])).then(r => r.json()).then(renderLocalFiles);
+        }
+      });
+    }
+  };
+
+  function playLocalFiles(paths) {
+    if (!paths.length) return;
+    var el = document.getElementById('local-file-list');
+    el.innerHTML = '正在加载 ' + paths.length + ' 个文件...';
+    // Add to play queue
+    var tracks = paths.map(function(p) {
+      var name = p.split('/').pop().replace(/\.[^.]+$/, '');
+      return {
+        id: 'local_' + Date.now() + '_' + Math.random(),
+        name: name,
+        artist: '本地文件',
+        url: '/api/local-file/stream?path=' + encodeURIComponent(p),
+        source: 'local',
+        album: { name: '', coverUrl: '' }
+      };
+    });
+    // Push to global playlist
+    if (window.playlist && window.playQueue) {
+      for (var i = 0; i < tracks.length; i++) {
+        window.playlist.push(tracks[i]);
+        window.playQueue.push(tracks[i]);
+      }
+      if (!window.playing && window.playQueue.length > 0) {
+        window.currentIdx = window.playQueue.length - tracks.length;
+        if (typeof window.playTrack === 'function') window.playTrack(window.currentIdx);
+      }
+    }
+    el.innerHTML = '已添加 ' + paths.length + ' 首到播放队列';
+  }
+
+  function renderLocalFiles(data) {
+    var el = document.getElementById('local-file-list');
+    if (!data.files.length) { el.innerHTML = '<div style="color:rgba(255,255,255,.3)">未找到音频文件</div>'; return; }
+    el.innerHTML = data.files.slice(0, 50).map(function(f) {
+      return '<div style="padding:4px 0;cursor:pointer;border-bottom:1px solid rgba(255,255,255,.04)" onclick="playLocalFiles([\'' + f.path.replace(/'/g, "\\'") + '\'])">🎵 ' + f.name + ' <span style="color:rgba(255,255,255,.25);font-size:10px">' + formatSize(f.size) + '</span></div>';
+    }).join('');
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024*1024) return (bytes/1024).toFixed(0) + ' KB';
+    return (bytes/(1024*1024)).toFixed(1) + ' MB';
+  }
+
+  // ===== Last.fm =====
+  window.connectLastfm = function() {
+    fetch('/api/lastfm/auth-url')
+      .then(r => r.json())
+      .then(function(d) {
+        if (d.url) {
+          window.open(d.url, 'lastfm-auth', 'width=600,height=500');
+          document.getElementById('lastfm-token-input').style.display = 'block';
+          document.getElementById('lastfm-submit-btn').style.display = 'inline-block';
+          document.getElementById('lastfm-connect-btn').textContent = '已打开授权页面';
+        }
+      });
+  };
+
+  window.submitLastfmToken = function() {
+    var token = document.getElementById('lastfm-token-input').value.trim();
+    if (!token) return;
+    fetch('/api/lastfm/callback?token=' + encodeURIComponent(token))
+      .then(r => r.json())
+      .then(function(d) {
+        if (d.ok) {
+          document.getElementById('lastfm-status').textContent = '已连接: ' + d.username;
+          document.getElementById('lastfm-connect-btn').style.display = 'none';
+          document.getElementById('lastfm-token-input').style.display = 'none';
+          document.getElementById('lastfm-submit-btn').style.display = 'none';
+        }
+      });
+  };
+
+  // Check Last.fm status on load
+  fetch('/api/lastfm/status').then(r => r.json()).then(function(d) {
+    if (d.connected) {
+      document.getElementById('lastfm-status').textContent = '已连接: ' + (d.username || '');
+      document.getElementById('lastfm-connect-btn').textContent = '断开 Last.fm';
+    }
+  });
+
+  // Auto-scrobble: intercept track changes by watching the global playing state
+  var lastScrobbled = '';
+  setInterval(function() {
+    if (!window.playing || !window.playlist || window.currentIdx < 0) return;
+    var track = window.playlist[window.currentIdx];
+    if (!track) return;
+    var key = track.name + '|' + (track.artist || '');
+    if (key !== lastScrobbled) {
+      lastScrobbled = key;
+      // Update now playing
+      fetch('/api/lastfm/nowplaying', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ artist: track.artist || '未知', title: track.name, album: track.album?.name || '' })
+      }).catch(function(){});
+      // Scrobble after 30s
+      setTimeout(function() {
+        if (lastScrobbled === key) {
+          fetch('/api/lastfm/scrobble', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ artist: track.artist || '未知', title: track.name, album: track.album?.name || '' })
+          }).catch(function(){});
+        }
+      }, 30000);
+    }
+  }, 5000);
+})();
+</script>
