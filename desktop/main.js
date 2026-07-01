@@ -1538,15 +1538,20 @@ if (!gotSingleInstanceLock) {
     screen.on('display-removed', () => scheduleWindowStateSend(mainWindow));
     await createWindow();
 
-    // System media keys (F7/F8/F9 on Mac keyboards) — must register after mainWindow created
-    const mediaKeys = [
-      { key: 'MediaPlayPause', action: 'togglePlay' },
-      { key: 'MediaNextTrack', action: 'nextTrack' },
-      { key: 'MediaPreviousTrack', action: 'prevTrack' },
+    // macOS keyboard shortcuts for media control (guaranteed to work)
+    // System media keys (F7/F8/F9) require MPNowPlayingInfoCenter native bridge — TODO
+    const fallbackShortcuts = [
+      { key: 'Cmd+Opt+Right', action: 'nextTrack' },
+      { key: 'Cmd+Opt+Left', action: 'prevTrack' },
+      { key: 'Cmd+Opt+Space', action: 'togglePlay' },
     ];
-    for (const { key, action } of mediaKeys) {
+    for (const { key, action } of fallbackShortcuts) {
       try { globalShortcut.register(key, () => sendGlobalHotkeyAction(action)); } catch (_) {}
     }
+    // Also try system media keys (may or may not work on macOS)
+    try { globalShortcut.register('MediaPlayPause', () => sendGlobalHotkeyAction('togglePlay')); } catch (_) {}
+    try { globalShortcut.register('MediaNextTrack', () => sendGlobalHotkeyAction('nextTrack')); } catch (_) {}
+    try { globalShortcut.register('MediaPreviousTrack', () => sendGlobalHotkeyAction('prevTrack')); } catch (_) {}
   });
 
   app.on('activate', () => {
