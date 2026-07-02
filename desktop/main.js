@@ -1538,20 +1538,19 @@ if (!gotSingleInstanceLock) {
     screen.on('display-removed', () => scheduleWindowStateSend(mainWindow));
     await createWindow();
 
-    // macOS keyboard shortcuts for media control (guaranteed to work)
-    // System media keys (F7/F8/F9) require MPNowPlayingInfoCenter native bridge — TODO
-    const fallbackShortcuts = [
-      { key: 'Cmd+Opt+Right', action: 'nextTrack' },
-      { key: 'Cmd+Opt+Left', action: 'prevTrack' },
-      { key: 'Cmd+Opt+Space', action: 'togglePlay' },
+    // Media control keyboard shortcuts (Cmd+Ctrl to avoid system conflicts)
+    const shortcuts = [
+      { key: 'Cmd+Ctrl+Right', action: 'nextTrack' },
+      { key: 'Cmd+Ctrl+Left', action: 'prevTrack' },
+      { key: 'Cmd+Ctrl+Space', action: 'togglePlay' },
+      // Also try system media keys (F7/F8/F9) — may work if no other media app is active
+      { key: 'MediaPlayPause', action: 'togglePlay' },
+      { key: 'MediaNextTrack', action: 'nextTrack' },
+      { key: 'MediaPreviousTrack', action: 'prevTrack' },
     ];
-    for (const { key, action } of fallbackShortcuts) {
+    for (const { key, action } of shortcuts) {
       try { globalShortcut.register(key, () => sendGlobalHotkeyAction(action)); } catch (_) {}
     }
-    // Also try system media keys (may or may not work on macOS)
-    try { globalShortcut.register('MediaPlayPause', () => sendGlobalHotkeyAction('togglePlay')); } catch (_) {}
-    try { globalShortcut.register('MediaNextTrack', () => sendGlobalHotkeyAction('nextTrack')); } catch (_) {}
-    try { globalShortcut.register('MediaPreviousTrack', () => sendGlobalHotkeyAction('prevTrack')); } catch (_) {}
   });
 
   app.on('activate', () => {
